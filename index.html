@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>AI Alchemist — Queue Rank</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eceff1;
+        --bg-2: #e2e7ea;
+        --surface: #ffffff;
+        --surface-2: #f4f6f7;
+        --ink: #14201d;
+        --ink-2: #43524e;
+        --ink-3: #71807b;
+        --line: #cfd8d5;
+        --brass: #9a742f;
+        --brass-strong: #7d5c20;
+        --brass-soft: #f3e9d2;
+        --teal: #14544c;
+        --teal-soft: #dcebe7;
+        --open: #177245;
+        --open-bg: #dcf0e3;
+        --closed: #a33b2e;
+        --closed-bg: #f7e0db;
+        --btn-bg: #14201d;
+        --btn-ink: #e9d9ae;
+        --btn-sub: #9db3ad;
+        --shadow: 0 18px 44px rgba(20, 32, 29, .12);
+        --ring: rgba(154, 116, 47, .16);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b100f;
+          --bg-2: #0e1514;
+          --surface: #141d1b;
+          --surface-2: #1a2422;
+          --ink: #eef2ef;
+          --ink-2: #b7c2be;
+          --ink-3: #84938e;
+          --line: #2a3633;
+          --brass: #d4af5f;
+          --brass-strong: #e6c87e;
+          --brass-soft: #2b2413;
+          --teal: #7fc4b5;
+          --teal-soft: #17302b;
+          --open: #5fd598;
+          --open-bg: #14301f;
+          --closed: #ff9d8a;
+          --closed-bg: #381d17;
+          --btn-bg: #d4af5f;
+          --btn-ink: #1c1607;
+          --btn-sub: #5c4a1e;
+          --shadow: 0 18px 44px rgba(0, 0, 0, .42);
+          --ring: rgba(212, 175, 95, .14);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(900px 480px at 50% -120px, var(--ring), transparent 65%),
+          linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+        background-attachment: fixed;
+        color: var(--ink);
+        font-family: "IBM Plex Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.5;
+      }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 28px 18px 56px; }
+
+      /* ---------- hero ---------- */
+      .hero { position: relative; text-align: center; padding: 18px 0 6px; overflow: hidden; }
+      .sigil {
+        position: absolute; left: 50%; top: 50%;
+        width: 420px; height: 420px; max-width: 92vw;
+        transform: translate(-50%, -54%);
+        color: var(--brass); opacity: .13; pointer-events: none;
+      }
+      .status-line {
+        position: relative;
+        display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+        font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: .04em;
+        color: var(--ink-2);
+        border: 1px solid var(--line); background: var(--surface);
+        border-radius: 999px; padding: 6px 14px;
+      }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--open); flex: none; }
+      .dot.pulse { animation: pulse 1.1s ease-in-out infinite; }
+      @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+      @media (prefers-reduced-motion: reduce) { .dot.pulse { animation: none; } .spin { animation: none !important; } }
+      h1 {
+        position: relative;
+        font-family: "Marcellus", Georgia, serif; font-weight: 400;
+        font-size: clamp(44px, 10vw, 76px); line-height: 1.04;
+        letter-spacing: .01em; margin: 20px 0 6px;
+      }
+      h1 .amp { color: var(--brass); }
+      .subtitle { position: relative; margin: 0; color: var(--ink-2); font-size: 16px; }
+      .subtitle strong { color: var(--ink); font-weight: 600; }
+
+      /* ---------- rank card ---------- */
+      .card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 22px; box-shadow: var(--shadow);
+      }
+      .rank-card { margin-top: 28px; padding: 30px 26px 24px; text-align: center; }
+      .rank-label {
+        font-family: "IBM Plex Mono", monospace; font-size: 12px;
+        letter-spacing: .18em; text-transform: uppercase; color: var(--ink-3); margin: 0;
+      }
+      .rank-value {
+        font-family: "IBM Plex Mono", monospace; font-weight: 600;
+        font-size: clamp(64px, 17vw, 128px); line-height: 1.05;
+        letter-spacing: -.02em; margin: 6px 0 2px; font-variant-numeric: tabular-nums;
+        overflow-wrap: break-word;
+      }
+      .rank-value.is-text { font-size: clamp(30px, 8vw, 52px); line-height: 1.15; padding: 14px 0 10px; text-transform: capitalize; }
+      .rank-note { margin: 0 auto; color: var(--ink-2); font-size: 15px; max-width: 46ch; }
+      .last-update {
+        margin: 16px 0 0; font-family: "IBM Plex Mono", monospace; font-size: 13px; color: var(--ink-2);
+      }
+      .last-update b { color: var(--ink); font-weight: 600; }
+
+      .stats {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 24px;
+      }
+      .stat {
+        background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: 16px; padding: 16px 10px 13px; text-align: center; min-width: 0;
+      }
+      .stat .k {
+        display: block; font-family: "IBM Plex Mono", monospace; font-size: 11px;
+        letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3);
+      }
+      .stat .v {
+        display: block; margin-top: 5px;
+        font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: clamp(20px, 5.4vw, 30px);
+        font-variant-numeric: tabular-nums; overflow-wrap: break-word;
+      }
+      .pill {
+        display: inline-flex; align-items: center; gap: 7px; margin-top: 9px;
+        font-family: "IBM Plex Mono", monospace; font-size: 14px; font-weight: 600;
+        border-radius: 999px; padding: 5px 13px; text-transform: capitalize;
+      }
+      .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+      .pill.open { color: var(--open); background: var(--open-bg); }
+      .pill.closed { color: var(--closed); background: var(--closed-bg); }
+      .pill.unknown { color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); }
+
+      .queue-bar { margin-top: 22px; text-align: left; }
+      .queue-bar .bar-labels {
+        display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+        font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--ink-2); margin-bottom: 7px;
+      }
+      .bar {
+        height: 12px; border-radius: 999px; overflow: hidden;
+        background: var(--teal-soft); border: 1px solid var(--line); display: flex;
+      }
+      .bar .processing { background: var(--brass); height: 100%; min-width: 0; transition: width .6s ease; }
+      @media (prefers-reduced-motion: reduce) { .bar .processing { transition: none; } }
+
+      /* ---------- big button ---------- */
+      .check-btn {
+        display: flex; align-items: center; justify-content: center; gap: 16px;
+        width: 100%; margin-top: 20px; padding: 22px 20px;
+        background: var(--btn-bg); color: var(--btn-ink);
+        border: none; border-radius: 20px; cursor: pointer;
+        box-shadow: var(--shadow);
+        font-family: inherit; text-align: left;
+        transition: transform .12s ease, opacity .12s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .check-btn:hover { opacity: .94; }
+      .check-btn:active { transform: scale(.99); }
+      .check-btn:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
+      .check-btn[disabled] { cursor: wait; opacity: .82; }
+      .check-btn .flask { flex: none; width: 38px; height: 38px; }
+      .check-btn .btn-text { display: block; }
+      .check-btn .btn-main {
+        display: block; font-family: "Marcellus", Georgia, serif;
+        font-size: clamp(26px, 6.5vw, 36px); line-height: 1.1; letter-spacing: .01em;
+      }
+      .check-btn .btn-sub { display: block; margin-top: 3px; font-size: 14px; color: var(--btn-sub); }
+      .spin { animation: spin 1s linear infinite; transform-origin: 50% 50%; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .checked-line {
+        text-align: center; margin: 12px 0 0; min-height: 20px;
+        font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--ink-3);
+      }
+      .error-box {
+        display: none; margin-top: 16px; padding: 14px 16px; border-radius: 14px;
+        background: var(--closed-bg); color: var(--closed);
+        border: 1px solid var(--closed); font-size: 14.5px; text-align: center;
+      }
+      .error-box.show { display: block; }
+
+      /* ---------- history ---------- */
+      .history { margin-top: 38px; }
+      .history-head {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .history-head h2 {
+        font-family: "Marcellus", Georgia, serif; font-weight: 400;
+        font-size: 28px; margin: 0;
+      }
+      .history-head .meta { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--ink-3); }
+      .table-card { overflow: hidden; }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      thead th {
+        font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 600;
+        letter-spacing: .13em; text-transform: uppercase; color: var(--ink-3);
+        text-align: right; padding: 14px 16px; border-bottom: 1px solid var(--line);
+        background: var(--surface-2); white-space: nowrap;
+      }
+      thead th:first-child { text-align: left; }
+      tbody td {
+        padding: 13px 16px; border-bottom: 1px solid var(--line);
+        text-align: right; font-family: "IBM Plex Mono", monospace; font-size: 14.5px;
+        vertical-align: middle;
+      }
+      tbody tr:last-child td { border-bottom: none; }
+      tbody td:first-child { text-align: left; white-space: nowrap; }
+      tbody tr.latest td { background: var(--brass-soft); font-weight: 600; }
+      td .rank-cell { font-weight: 600; }
+      td .tag {
+        display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px;
+        background: var(--brass); color: #fff; font-size: 10.5px; font-weight: 700;
+        letter-spacing: .08em; text-transform: uppercase; vertical-align: 2px;
+      }
+      @media (prefers-color-scheme: dark) { td .tag { color: #1c1607; } }
+      .accept { text-transform: capitalize; font-weight: 600; }
+      .accept.open { color: var(--open); }
+      .accept.closed { color: var(--closed); }
+      .empty-row td { text-align: center; color: var(--ink-2); font-family: "IBM Plex Sans", sans-serif; padding: 28px 16px; white-space: normal; }
+
+      footer {
+        margin-top: 34px; text-align: center; color: var(--ink-3); font-size: 13.5px;
+      }
+      footer a { color: var(--brass-strong); text-underline-offset: 3px; padding: 6px 2px; display: inline-block; }
+
+      /* ---------- phone reflow ---------- */
+      @media (max-width: 640px) {
+        .wrap { padding: 20px 14px 48px; }
+        .rank-card { padding: 24px 16px 20px; }
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        thead { display: none; }
+        table, tbody, tr, td { display: block; width: 100%; }
+        tbody tr { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr.latest { background: var(--brass-soft); }
+        tbody td {
+          display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+          border-bottom: none; padding: 3px 0; text-align: right;
+        }
+        tbody tr.latest td { background: transparent; }
+        tbody td::before {
+          content: attr(data-label);
+          font-size: 11px; letter-spacing: .13em; text-transform: uppercase; color: var(--ink-3);
+          font-weight: 600; text-align: left; flex: none;
+        }
+        tbody td:first-child { font-weight: 600; }
+        tbody tr.empty-row td { display: block; text-align: center; white-space: normal; }
+        .empty-row td::before { content: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="hero">
+        <svg class="sigil" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
+          <circle cx="100" cy="100" r="96" />
+          <circle cx="100" cy="100" r="78" />
+          <polygon points="100,28 162,136 38,136" />
+          <circle cx="100" cy="100" r="34" />
+          <polygon points="100,76 121,112 79,112" />
+        </svg>
+        <p class="status-line">
+          <span class="dot" id="statusDot" aria-hidden="true"></span>
+          <span>Live queue log</span>
+          <span aria-hidden="true">·</span>
+          <span>Updated every 30 minutes</span>
+        </p>
+        <h1>AI <span class="amp">Alchemist</span></h1>
+        <p class="subtitle"><strong>GET Gemini</strong> — queue rank, checked on demand.</p>
+      </header>
+
+      <section class="card rank-card" aria-label="Latest queue status">
+        <p class="rank-label">Your rank</p>
+        <p class="rank-value is-text" id="rankValue">Checking…</p>
+        <p class="rank-note" id="rankNote">Reading the latest entry from the log.</p>
+        <p class="last-update">Last update&nbsp; <b id="lastUpdate">—</b> <span>(Tehran)</span></p>
+
+        <div class="stats">
+          <div class="stat"><span class="k">Queued</span><span class="v" id="statQueued">—</span></div>
+          <div class="stat"><span class="k">Processing</span><span class="v" id="statProcessing">—</span></div>
+          <div class="stat"><span class="k">Total</span><span class="v" id="statTotal">—</span></div>
+          <div class="stat"><span class="k">Accepting</span><span class="pill unknown" id="statAccepting">—</span></div>
+        </div>
+
+        <div class="queue-bar" id="queueBar" hidden>
+          <div class="bar-labels">
+            <span id="barProcessingLabel">Processing</span>
+            <span id="barQueuedLabel">Queued</span>
+          </div>
+          <div class="bar" role="img" id="barImg" aria-label="">
+            <div class="processing" id="barProcessing" style="width:0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <button class="check-btn" id="checkBtn" type="button" aria-describedby="checkedLine">
+        <svg class="flask" id="flaskIcon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 5h10" />
+          <path d="M21 5v11.2L10.6 35.4A4.6 4.6 0 0 0 14.7 42h18.6a4.6 4.6 0 0 0 4.1-6.6L27 16.2V5" />
+          <path d="M15.5 29h17" />
+          <circle cx="21" cy="35" r="1.6" fill="currentColor" stroke="none" />
+          <circle cx="27.5" cy="37.5" r="1.2" fill="currentColor" stroke="none" />
+        </svg>
+        <span class="btn-text">
+          <span class="btn-main" id="btnMain">AI Alchemist</span>
+          <span class="btn-sub" id="btnSub">Tap to check your rank now</span>
+        </span>
+      </button>
+      <p class="checked-line" id="checkedLine" aria-live="polite"></p>
+      <div class="error-box" id="errorBox" role="alert"></div>
+
+      <section class="history" aria-label="Rank history log">
+        <div class="history-head">
+          <h2>Rank log</h2>
+          <span class="meta" id="historyMeta">Newest first · every 30 minutes</span>
+        </div>
+        <div class="card table-card">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Time (Tehran)</th>
+                <th scope="col">Rank</th>
+                <th scope="col">Queued</th>
+                <th scope="col">Processing</th>
+                <th scope="col">Total</th>
+                <th scope="col">Accepting</th>
+              </tr>
+            </thead>
+            <tbody id="logBody">
+              <tr class="empty-row"><td colspan="6">Loading the log…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        <p>Entries are recorded every 30 minutes.<br />
+        Source: <a href="https://gist.github.com/arqvdl/29d2dcf5a1ef4ea8a9d47b018d8819fc" target="_blank" rel="noopener">public rank log</a></p>
+      </footer>
+      <noscript><p style="text-align:center">This page needs JavaScript to read the live rank log.</p></noscript>
+    </main>
+
+    <script>
+      (function () {
+        var API_URL = "https://api.github.com/gists/29d2dcf5a1ef4ea8a9d47b018d8819fc";
+        var FILE_NAME = "gemini-rank-log.md";
+
+        var els = {
+          dot: document.getElementById("statusDot"),
+          rankValue: document.getElementById("rankValue"),
+          rankNote: document.getElementById("rankNote"),
+          lastUpdate: document.getElementById("lastUpdate"),
+          queued: document.getElementById("statQueued"),
+          processing: document.getElementById("statProcessing"),
+          total: document.getElementById("statTotal"),
+          accepting: document.getElementById("statAccepting"),
+          queueBar: document.getElementById("queueBar"),
+          barProcessing: document.getElementById("barProcessing"),
+          barImg: document.getElementById("barImg"),
+          barProcessingLabel: document.getElementById("barProcessingLabel"),
+          barQueuedLabel: document.getElementById("barQueuedLabel"),
+          btn: document.getElementById("checkBtn"),
+          btnMain: document.getElementById("btnMain"),
+          btnSub: document.getElementById("btnSub"),
+          flask: document.getElementById("flaskIcon"),
+          checkedLine: document.getElementById("checkedLine"),
+          errorBox: document.getElementById("errorBox"),
+          logBody: document.getElementById("logBody"),
+          historyMeta: document.getElementById("historyMeta")
+        };
+
+        var hasData = false;
+        var checking = false;
+
+        function fmtNum(raw) {
+          var n = Number(String(raw).replace(/[^0-9.\-]/g, ""));
+          if (raw === "" || raw == null || isNaN(n)) return String(raw == null ? "—" : raw);
+          return n.toLocaleString("en-US");
+        }
+        function toNum(raw) {
+          var n = Number(String(raw).replace(/[^0-9.\-]/g, ""));
+          return isNaN(n) ? null : n;
+        }
+        function isNumericRank(rank) {
+          return /^[#\s]*[0-9][0-9,]*$/.test(String(rank).trim());
+        }
+        function acceptingClass(value) {
+          var v = String(value).trim().toLowerCase();
+          if (v === "open" || v === "yes" || v === "accepting" || v === "true") return "open";
+          if (v === "closed" || v === "no" || v === "paused" || v === "false" || v === "stopped") return "closed";
+          return "unknown";
+        }
+        function esc(s) {
+          return String(s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+
+        function parseLog(markdown) {
+          var rows = [];
+          String(markdown).split(/\r?\n/).forEach(function (line) {
+            var t = line.trim();
+            if (t.charAt(0) !== "|") return;
+            var cells = t.replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) { return c.trim(); });
+            if (cells.length < 6) return;
+            if (/^:?-{2,}:?$/.test(cells[0])) return;              // separator row
+            if (/^time/i.test(cells[0])) return;                    // header row
+            rows.push({
+              time: cells[0], rank: cells[1], queued: cells[2],
+              processing: cells[3], total: cells[4], accepting: cells[5]
+            });
+          });
+          return rows;
+        }
+
+        function render(rows) {
+          if (!rows.length) {
+            els.rankValue.textContent = "No entries yet";
+            els.rankValue.className = "rank-value is-text";
+            els.rankNote.textContent = "The log is empty. The first entry will appear at the next 30-minute update.";
+            els.lastUpdate.textContent = "—";
+            els.logBody.innerHTML = '<tr class="empty-row"><td colspan="6">No entries recorded yet.</td></tr>';
+            els.historyMeta.textContent = "Newest first · every 30 minutes";
+            return;
+          }
+
+          var latest = rows[rows.length - 1];
+          hasData = true;
+
+          if (isNumericRank(latest.rank)) {
+            els.rankValue.textContent = "#" + fmtNum(latest.rank);
+            els.rankValue.className = "rank-value";
+            els.rankNote.textContent = "Your position in the GET Gemini activation queue at the last check.";
+          } else {
+            els.rankValue.textContent = latest.rank;
+            els.rankValue.className = "rank-value is-text";
+            els.rankNote.textContent = "No submission is in the queue yet — the numbers below are the live queue size.";
+          }
+          els.lastUpdate.textContent = latest.time;
+          els.queued.textContent = fmtNum(latest.queued);
+          els.processing.textContent = fmtNum(latest.processing);
+          els.total.textContent = fmtNum(latest.total);
+          els.accepting.textContent = latest.accepting;
+          els.accepting.className = "pill " + acceptingClass(latest.accepting);
+
+          var q = toNum(latest.queued), p = toNum(latest.processing);
+          if (q !== null && p !== null && q + p > 0) {
+            var pct = Math.max(0.6, (p / (q + p)) * 100);
+            els.queueBar.hidden = false;
+            els.barProcessing.style.width = pct + "%";
+            els.barProcessingLabel.textContent = "Processing · " + fmtNum(latest.processing);
+            els.barQueuedLabel.textContent = "Queued · " + fmtNum(latest.queued);
+            els.barImg.setAttribute("aria-label",
+              fmtNum(latest.processing) + " processing and " + fmtNum(latest.queued) + " queued, " +
+              fmtNum(latest.total) + " in total.");
+          } else {
+            els.queueBar.hidden = true;
+          }
+
+          var html = "";
+          for (var i = rows.length - 1; i >= 0; i--) {
+            var r = rows[i];
+            var isLatest = i === rows.length - 1;
+            var rankDisplay = isNumericRank(r.rank) ? "#" + fmtNum(r.rank) : r.rank;
+            html += '<tr' + (isLatest ? ' class="latest"' : "") + ">" +
+              '<td data-label="Time (Tehran)">' + esc(r.time) + (isLatest ? '<span class="tag">Latest</span>' : "") + "</td>" +
+              '<td data-label="Rank"><span class="rank-cell">' + esc(rankDisplay) + "</span></td>" +
+              '<td data-label="Queued">' + esc(fmtNum(r.queued)) + "</td>" +
+              '<td data-label="Processing">' + esc(fmtNum(r.processing)) + "</td>" +
+              '<td data-label="Total">' + esc(fmtNum(r.total)) + "</td>" +
+              '<td data-label="Accepting"><span class="accept ' + acceptingClass(r.accepting) + '">' + esc(r.accepting) + "</span></td>" +
+              "</tr>";
+          }
+          els.logBody.innerHTML = html;
+          els.historyMeta.textContent =
+            rows.length + (rows.length === 1 ? " entry" : " entries") + " · newest first · every 30 minutes";
+        }
+
+        function setChecking(on) {
+          checking = on;
+          els.btn.disabled = on;
+          els.dot.classList.toggle("pulse", on);
+          els.flask.classList.toggle("spin", on);
+          if (on) {
+            els.btnMain.textContent = "Checking…";
+            els.btnSub.textContent = "Reading the latest rank from the log";
+          } else {
+            els.btnMain.textContent = "AI Alchemist";
+            els.btnSub.textContent = "Tap to check your rank now";
+          }
+        }
+
+        function showError() {
+          els.errorBox.textContent = hasData
+            ? "Couldn't reach the log just now — showing the last entry we have. Tap AI Alchemist to try again."
+            : "Couldn't reach the log just now. Check your connection, then tap AI Alchemist to try again.";
+          els.errorBox.classList.add("show");
+          els.btnSub.textContent = "Couldn't reach the log — tap to retry";
+          if (!hasData) {
+            els.rankValue.textContent = "Unavailable";
+            els.rankValue.className = "rank-value is-text";
+            els.rankNote.textContent = "The rank log could not be loaded.";
+            els.logBody.innerHTML = '<tr class="empty-row"><td colspan="6">The log could not be loaded. Tap AI Alchemist to retry.</td></tr>';
+          }
+        }
+
+        function check() {
+          if (checking) return;
+          setChecking(true);
+          els.errorBox.classList.remove("show");
+          fetch(API_URL + "?t=" + Date.now(), { headers: { "Accept": "application/vnd.github+json" }, cache: "no-store" })
+            .then(function (res) {
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              return res.json();
+            })
+            .then(function (data) {
+              var file = data && data.files && data.files[FILE_NAME];
+              if (!file || typeof file.content !== "string") throw new Error("Log file missing");
+              render(parseLog(file.content));
+              var now = new Date();
+              els.checkedLine.textContent = "Checked " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " · log updates every 30 minutes";
+            })
+            .catch(function () { showError(); })
+            .then(function () {
+              var failed = els.errorBox.classList.contains("show");
+              setChecking(false);
+              if (failed) els.btnSub.textContent = "Couldn't reach the log — tap to retry";
+            });
+        }
+
+        els.btn.addEventListener("click", check);
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden && hasData) check();
+        });
+        check();
+      })();
+    </script>
+  </body>
+</html>
